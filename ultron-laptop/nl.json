@@ -1,0 +1,14 @@
+{
+  "code": "nl",
+  "name": "Dutch",
+  "script": "",
+  "tts_voice": "nl-NL-MaartenNeural",
+  "yes": "ja|jazeker|zeker|doe maar|ga je gang|stuur maar|verstuur maar",
+  "yes_and": "",
+  "no": "nee|neen|niet|annuleer|laat maar|wacht|hou op",
+  "remember": "onthoud?|vergeet niet|noteer",
+  "forget": "vergeet(?! niet)|verwijder|wis",
+  "remind": "herinner|herinnering|wekker|wek me|waarschuw me",
+  "latin_words": [],
+  "checked_by": "the owner of this PC, in the installer, before it was added"
+}

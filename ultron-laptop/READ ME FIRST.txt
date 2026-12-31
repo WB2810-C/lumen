@@ -1,0 +1,48 @@
+ULTRON ON YOUR LAPTOP
+=====================
+
+Before you start
+  - A Windows 10 or 11 laptop with an Intel or AMD processor and 15 GB of free space.
+  - A free AI key: go to https://build.nvidia.com, make an account, create a key
+    (it starts with nvapi-) and keep that page open.
+
+Install
+  1. Right-click the zip file, choose Extract All, and open the new folder.
+  2. Double-click Install-Ultron.bat.
+     Windows may warn you, because this file is home-made: More info, then Run anyway.
+  3. Answer the questions. If you're not sure, press Enter.
+     Paste your key only in that window. Never in a chat, and never on GitHub.
+  If it stops halfway, run it again: it carries on where it stopped.
+
+Use it
+  - Say "Ultron", then your question. Or click the orb.
+  - The first time, it asks you to read three short sentences, so it only listens to you.
+  - "Ultron, pilot mode. Open Calculator and add 12 and 30."
+    Stop Pilot at any time: press Esc twice, or move the mouse.
+    Watch it the first few times: it clicks real buttons.
+
+Connect Gmail and Google Calendar (optional)
+  Double-click Change-AI-or-keys.bat and answer y to the extras.
+  - Gmail: needs an App password (https://myaccount.google.com/apppasswords),
+    not your normal password. Ultron reads mail and writes drafts.
+  - Calendar: in Google Calendar on a computer, open Settings, your calendar, and
+    copy the "Secret address in iCal format".
+
+Good to know
+  - What you ask goes, as text, to the AI you chose (NVIDIA). The spoken answers are made
+    by Microsoft's online voice, so the answer text goes there too.
+  - The floating orb listens on the laptop itself. The big Ultron window doesn't: its
+    microphone sends your voice to Microsoft or Google. To stop that, open the window's
+    Settings and change "Instant (browser...)" to "Private (local Whisper...)".
+    Also set "Language you speak" there to English (UK); it starts on English (India).
+  - Dutch works with the orb. The window's microphone has no Dutch setting.
+  - Usage statistics are switched off.
+  - It installs one tested version and doesn't update by itself.
+
+Files
+  Install-Ultron.bat      install, or repair
+  Change-AI-or-keys.bat   another AI or key, Gmail, Calendar, Telegram
+  Remove-Ultron.bat       remove it; it asks before deleting your keys and chats
+
+Ultron is made by Nitish (github.com/codeWithNitish01/OpenUltron) and is based on
+OpenJarvis. Licence: Apache 2.0. This folder only installs it, and adds nl.json (Dutch).
