@@ -1,0 +1,77 @@
+# Builds and checks the AirCursor Mac app. Has nothing to do with PlaizierOS.
+# Result: Actions -> the run -> Artifacts -> AirCursor
+name: Build AirCursor
+
+on:
+  push:
+    paths: ["aircursor/**", ".github/workflows/aircursor.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aircursor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: aircursor
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the gesture logic
+        run: swift test
+
+      - name: Build the app
+        run: UNIVERSAL=1 scripts/build-app.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AirCursor
+          path: aircursor/dist/AirCursor.dmg
+
+      - name: Check that it builds without Xcode
+        run: |
+          sudo xcode-select -s /Library/Developer/CommandLineTools
+          swift build -c release --product AirCursor --scratch-path /tmp/clt
+          sudo xcode-select -r
+
+      - name: Check the watchdog
+        run: |
+          app=dist/AirCursor.app/Contents/MacOS/AirCursor
+          lipo -archs $app
+          printf '\001' | $app --watchdog | tee /dev/stderr | grep -qx released
+          printf '\001\000' | $app --watchdog | tee /dev/stderr | grep -qx "nothing held"
+
+      - name: Check that the app starts and stays up
+        run: |
+          app=dist/AirCursor.app/Contents/MacOS/AirCursor
+          $app & pid=$!
+          sleep 6
+          kill -0 $pid
+          pgrep -f -- --watchdog
+          screencapture -x /tmp/screen.png || true
+          kill -9 $pid
+          sleep 1
+          ! pgrep -f -- --watchdog
+
+      # Real photos of hands, from the MediaPipe test set.
+      - name: Try the real hand tracker on photos
+        run: |
+          mkdir /tmp/hands && cd /tmp/hands
+          for f in pointing_up thumb_up victory fist left_hands right_hands; do
+            curl -fsSLO "https://storage.googleapis.com/mediapipe-assets/$f.jpg" || echo "no $f"
+          done
+          "$GITHUB_WORKSPACE/aircursor/dist/AirCursor.app/Contents/MacOS/AirCursor" --classify *.jpg
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen
+          path: /tmp/screen.png
+          if-no-files-found: ignore
