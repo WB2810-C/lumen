@@ -71,6 +71,8 @@ final class Pipeline: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         }
     }
 
+    func displaysChanged() { queue.async { self.mouse.sync() } }
+
     func setCalibrating(_ on: Bool) {
         queue.async {
             self.run(self.engine.stop())

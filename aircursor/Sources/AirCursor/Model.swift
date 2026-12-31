@@ -77,6 +77,8 @@ final class Model: ObservableObject {
         }
     }
 
+    func displaysChanged() { pipeline.displaysChanged() }
+
     func toggle() { isOn ? turnOff() : turnOn() }
 
     func turnOn() {

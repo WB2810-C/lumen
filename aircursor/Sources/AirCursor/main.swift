@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !Permissions.all || !model.settings.onboarded { open(.start) }
     }
 
+    func applicationDidChangeScreenParameters(_ n: Notification) { model.displaysChanged() }
     func applicationWillTerminate(_ n: Notification) { model.turnOff() }
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { open(.settings); return false }
     @objc private func turnOff() { model.turnOff() }

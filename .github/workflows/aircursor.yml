@@ -4,7 +4,7 @@ name: Build AirCursor
 
 on:
   push:
-    paths: ["aircursor/**", ".github/workflows/aircursor.yml"]
+    paths: ["aircursor/**", "!aircursor/**.md", ".github/workflows/aircursor.yml"]
   workflow_dispatch:
 
 permissions:
