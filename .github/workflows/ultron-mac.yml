@@ -1,0 +1,55 @@
+# Installs Ultron on GitHub's own Macs and tries it: nothing here touches the TV app's build.
+name: Ultron on a Mac
+on:
+  push:
+    paths: ['ultron-mac/**', '.github/workflows/ultron-mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ultron-mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: ULTRON_NO_QUESTIONS=1 ./ultron-mac/install.sh
+      - name: Try it in real apps
+        run: |
+          cd ~/Library/Ultron/src
+          .venv/bin/python -u "$GITHUB_WORKSPACE/ultron-mac/test/mac_check.py"
+      - name: Start the app
+        if: always()
+        run: |
+          open ~/Applications/Ultron.app
+          for i in $(seq 90); do curl -fs -o /dev/null http://127.0.0.1:5173/ultron && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8000/health; echo
+          curl -fsS -o /dev/null -w 'window %{http_code}\n' http://127.0.0.1:5173/ultron
+          sleep 25; mkdir -p shots; screencapture -x shots/started.png
+      - name: Speak, listen and answer
+        if: always()
+        run: ~/Library/Ultron/src/.venv/bin/python -u ultron-mac/test/server_check.py
+      - name: Answer the questions, in Dutch
+        if: always()
+        run: python3 ultron-mac/test/questions_check.py
+      - name: Quit and remove
+        if: always()
+        run: |
+          osascript -e 'tell application "Ultron" to quit'; sleep 6
+          ! curl -fs http://127.0.0.1:8000/health
+          ULTRON_NO_QUESTIONS=1 ULTRON_REMOVE_YES=y ./ultron-mac/install.sh remove
+          test ! -e ~/Library/Ultron; test ! -e ~/Applications/Ultron.app; test -d ~/.openjarvis
+          sleep 2; ! pgrep -fl 'Library/Ultron/'
+      - name: Logs
+        if: always()
+        run: tail -n 60 ~/Library/Ultron/logs/*.log ~/.openjarvis/*.log 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'shots-${{ matrix.os }}', path: shots }

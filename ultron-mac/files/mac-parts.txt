@@ -1,0 +1,5 @@
+# What Ultron needs to use a Mac's mouse, keyboard and text reader (from pypi.org, checked by hash)
+pyobjc-framework-CoreText==13.1 --hash=sha256:8f05dc4b00bc325a20dc50f0f446b44c4ac11d84ba1927452e8fc5fd14844587
+pyobjc-framework-ApplicationServices==13.1 --hash=sha256:c74c5422f8511e8d0bc0d0339874c638ba006916f8741111985fbcc34ea8c1fd
+pyobjc-framework-CoreML==13.1 --hash=sha256:12bab792715ff41fdedb45133322a7e2003d27fb1f016dd007813cae2ae59a26
+pyobjc-framework-Vision==13.1 --hash=sha256:f122e8fe9ae25b1b727c2deb0e89165d4736644936a9b35e2be106484c5fd8b4
