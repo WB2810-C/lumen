@@ -10,7 +10,7 @@ public struct Vec: Equatable, Sendable {
     public var length: Double { (x * x + y * y).squareRoot() }
 }
 
-public enum Joint: Int, CaseIterable, Sendable {
+public enum HandJoint: Int, CaseIterable, Sendable {
     case wrist
     case thumbCMC, thumbMP, thumbIP, thumbTip
     case indexMCP, indexPIP, indexDIP, indexTip
@@ -21,9 +21,9 @@ public enum Joint: Int, CaseIterable, Sendable {
 
 public enum Finger: CaseIterable, Sendable {
     case index, middle, ring, little
-    var mcp: Joint { [.index: .indexMCP, .middle: .middleMCP, .ring: .ringMCP, .little: .littleMCP][self]! }
-    var pip: Joint { [.index: .indexPIP, .middle: .middlePIP, .ring: .ringPIP, .little: .littlePIP][self]! }
-    var tip: Joint { [.index: .indexTip, .middle: .middleTip, .ring: .ringTip, .little: .littleTip][self]! }
+    var mcp: HandJoint { [.index: .indexMCP, .middle: .middleMCP, .ring: .ringMCP, .little: .littleMCP][self]! }
+    var pip: HandJoint { [.index: .indexPIP, .middle: .middlePIP, .ring: .ringPIP, .little: .littlePIP][self]! }
+    var tip: HandJoint { [.index: .indexTip, .middle: .middleTip, .ring: .ringTip, .little: .littleTip][self]! }
 }
 
 public enum Side: String, Codable, Sendable { case left, right, unknown }
@@ -33,10 +33,10 @@ public enum Pose: String, Sendable { case palm, fist, point, twoFingers, other }
 /// One detected hand. Coordinates are mirrored (hand right = x up), y points down,
 /// and one unit is the image height. Joints the tracker was unsure about are left out.
 public struct Hand: Sendable {
-    public var points: [Joint: Vec]
+    public var points: [HandJoint: Vec]
     public var side: Side
 
-    public init(points: [Joint: Vec], side: Side = .unknown) {
+    public init(points: [HandJoint: Vec], side: Side = .unknown) {
         self.points = points
         self.side = side
     }
@@ -46,7 +46,7 @@ public struct Hand: Sendable {
         Vec((1 - x) * aspect, 1 - y)
     }
 
-    func distance(_ a: Joint, _ b: Joint) -> Double? {
+    func distance(_ a: HandJoint, _ b: HandJoint) -> Double? {
         guard let p = points[a], let q = points[b] else { return nil }
         return (p - q).length
     }

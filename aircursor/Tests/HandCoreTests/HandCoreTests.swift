@@ -25,7 +25,7 @@ struct Player {
     mutating func hand(_ shape: Shape) -> Hand {
         let base: [Finger: Vec] = [.index: Vec(-0.25, -0.95), .middle: Vec(0, -1),
                                    .ring: Vec(0.2, -0.95), .little: Vec(0.4, -0.85)]
-        var p: [Joint: Vec] = [.wrist: .zero]
+        var p: [HandJoint: Vec] = [.wrist: .zero]
         func set(_ f: Finger, _ pip: Double, _ tip: Double) {
             p[f.mcp] = base[f]!; p[f.pip] = base[f]! * pip; p[f.tip] = base[f]! * tip
         }

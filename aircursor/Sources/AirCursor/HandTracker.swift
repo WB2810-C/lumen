@@ -11,7 +11,7 @@ final class HandTracker {
     }()
     private static let minConfidence: Float = 0.3
 
-    private static let joints: [(VNHumanHandPoseObservation.JointName, Joint)] = [
+    private static let joints: [(VNHumanHandPoseObservation.JointName, HandJoint)] = [
         (.wrist, .wrist),
         (.thumbCMC, .thumbCMC), (.thumbMP, .thumbMP), (.thumbIP, .thumbIP), (.thumbTip, .thumbTip),
         (.indexMCP, .indexMCP), (.indexPIP, .indexPIP), (.indexDIP, .indexDIP), (.indexTip, .indexTip),
@@ -34,7 +34,7 @@ final class HandTracker {
         try handler.perform([request])
         return try (request.results ?? []).map { observation in
             let found = try observation.recognizedPoints(.all)
-            var points: [Joint: Vec] = [:]
+            var points: [HandJoint: Vec] = [:]
             for (name, joint) in Self.joints {
                 guard let p = found[name], p.confidence >= Self.minConfidence else { continue }
                 points[joint] = Hand.normalize(x: Double(p.location.x), y: Double(p.location.y), aspect: aspect)

@@ -132,7 +132,7 @@ final class Ring {
 final class Skeleton {
     private let panel = GlassPanel(size: 200, height: 150)
     private let bones = CAShapeLayer()
-    private static let chains: [[Joint]] = [
+    private static let chains: [[HandJoint]] = [
         [.wrist, .thumbCMC, .thumbMP, .thumbIP, .thumbTip],
         [.wrist, .indexMCP, .indexPIP, .indexDIP, .indexTip],
         [.indexMCP, .middleMCP, .ringMCP, .littleMCP, .wrist],
