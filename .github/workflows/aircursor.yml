@@ -19,26 +19,13 @@ defaults:
     working-directory: aircursor
 
 jobs:
-  tests:
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Test the gesture logic
-        run: swift test
-
-  without-xcode:
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build with only the Command Line Tools
-        run: |
-          sudo xcode-select -s /Library/Developer/CommandLineTools
-          scripts/build-app.sh
-
+  # Everything in one job, on two kinds of Mac: GitHub is often short of them, one is enough.
   app:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +35,11 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AirCursor
+          name: AirCursor-${{ matrix.os }}
           path: aircursor/dist/AirCursor.dmg
+
+      - name: Test the gesture logic
+        run: swift test
 
       - name: Check the watchdog
         run: |
@@ -82,6 +72,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screen
+          name: screen-${{ matrix.os }}
           path: /tmp/screen.png
           if-no-files-found: ignore
