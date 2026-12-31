@@ -93,6 +93,19 @@ index 8c78d15..3308ad5 100644
    readonly VITE_SUPABASE_ANON_KEY?: string;
  }
  
+diff --git a/src/ultron/first_run.py b/src/ultron/first_run.py
+index 1690d5c..e6b6244 100644
+--- a/src/ultron/first_run.py
++++ b/src/ultron/first_run.py
+@@ -37,7 +37,7 @@ LOCAL_KEYS = ("OLLAMA_HOST", "OMNIROUTE_LOCAL_FALLBACK", "ULTRON_VISION_MODEL")
+ SETUP_HINT = (
+     '.\\"Start Ultron.cmd" --setup'  # unquoted, "start" is a command of its own
+     if sys.platform == "win32"
+-    else "uv run python -m ultron.launcher --setup --no-start"  # in Ultron's folder
++    else "bash ~/Library/Ultron/setup/install.sh settings"  # in Ultron's folder
+ )
+ 
+ 
 diff --git a/src/ultron/server/app_tracker.py b/src/ultron/server/app_tracker.py
 index 9028cf2..3b8c8d6 100644
 --- a/src/ultron/server/app_tracker.py
@@ -271,7 +284,7 @@ index 26bc1f8..4e5893c 100644
              # level (instant, keeps the page and its state).
              from ultron.server import desktop_control
 diff --git a/src/ultron/server/desktop_control.py b/src/ultron/server/desktop_control.py
-index 2ce8476..4cd1584 100644
+index 2ce8476..e8f442f 100644
 --- a/src/ultron/server/desktop_control.py
 +++ b/src/ultron/server/desktop_control.py
 @@ -1,36 +1,58 @@
@@ -440,7 +453,7 @@ index 2ce8476..4cd1584 100644
  _OUTBOUND = re.compile(
      r"\b(send|post|publish|submit|reply|tweet|comment|share|buy|pay|purchase|"
      r"place order|checkout|check out|transfer)\b",
-@@ -215,97 +271,154 @@ _OUTBOUND = re.compile(
+@@ -215,97 +271,173 @@ _OUTBOUND = re.compile(
  _SEARCH_BOX = re.compile(r"search|address|find|filter|url|go to", re.I)
  
  
@@ -516,7 +529,8 @@ index 2ce8476..4cd1584 100644
 +    "pagedown": 121,
 +    "home": 115,
 +    "end": 119,
-+}
+ }
+-_VK.update({f"f{i}": 0x6F + i for i in range(1, 13)})
 +_KEYS.update(
 +    zip(
 +        [f"f{i}" for i in range(1, 13)],
@@ -531,11 +545,8 @@ index 2ce8476..4cd1584 100644
 +    "alt": (58, Q.kCGEventFlagMaskAlternate),
 +    "shift": (56, Q.kCGEventFlagMaskShift),
 +    "cmd": (55, Q.kCGEventFlagMaskCommand),
- }
--_VK.update({f"f{i}": 0x6F + i for i in range(1, 13)})
- 
--_user32 = ctypes.windll.user32
--_kernel32 = ctypes.windll.kernel32
++}
++
 +# Which key makes which letter depends on the keyboard (Q and A swap on a Belgian one).
 +# macOS only answers that on a program's main thread and ends the program otherwise, so
 +# a small program of its own asks.
@@ -582,7 +593,9 @@ index 2ce8476..4cd1584 100644
 +print(json.dumps(out))
 +"""
 +_LAYOUT: dict[str, Any] = {"at": -1e9, "keys": {}}
-+
+ 
+-_user32 = ctypes.windll.user32
+-_kernel32 = ctypes.windll.kernel32
  
 -# uiautomation keeps one COM client for the whole process, but tools run on many server
 -# threads. By default COM ties the client to the thread that made it, and the server
@@ -620,6 +633,25 @@ index 2ce8476..4cd1584 100644
 +def cursor_pos() -> tuple[int, int]:
 +    p = Q.CGEventGetLocation(Q.CGEventCreate(None))
 +    return round(p.x), round(p.y)
++
++
++# Pilot stops when the user moves the mouse, also in the middle of one of its actions:
++# the pointer is then no longer where Ultron itself last put it.
++NUDGED = False
++_PUT: tuple[int, int] | None = None
++
++
++def _nudged() -> bool:
++    global NUDGED
++    if not GLIDE or _PUT is None or NUDGED:
++        return NUDGED
++    for _ in range(3):  # macOS reports a move of our own a moment late
++        x, y = cursor_pos()
++        if abs(x - _PUT[0]) + abs(y - _PUT[1]) <= 40:
++            return False
++        time.sleep(0.02)
++    NUDGED = True
++    return True
 +
 +
 +def escape_down() -> bool:
@@ -673,7 +705,7 @@ index 2ce8476..4cd1584 100644
  
  
  def HALT() -> bool:
-@@ -313,390 +426,363 @@ def HALT() -> bool:
+@@ -313,390 +445,367 @@ def HALT() -> bool:
      return False
  
  
@@ -733,7 +765,7 @@ index 2ce8476..4cd1584 100644
 +    codes = [_where(k) for k in rest]  # before any key goes down: it may not exist
 +    if any(shift for _, shift in codes) and "shift" not in mods:
 +        mods.append("shift")
-+    if HALT():
++    if HALT() or _nudged():
 +        return
 +    flags, held = 0, []
 +    try:
@@ -768,17 +800,18 @@ index 2ce8476..4cd1584 100644
 -            target_t=time.time(),
 -        )
 +    """Windows draws Pilot's own pointer here; on a Mac the real one shows the way."""
-+
  
-+def _mouse(kind: int, x: int, y: int, button: int = 0, clicks: int = 1) -> None:
-+    e = Q.CGEventCreateMouseEvent(None, kind, (x, y), button)
-+    Q.CGEventSetIntegerValueField(e, Q.kCGMouseEventClickState, clicks)
-+    Q.CGEventSetFlags(e, 0)
-+    _post(e)
  
 -def _glide(x: int, y: int) -> None:
 -    """Fly the pointer and Pilot's cursor to (x, y) on a short arc: 250-450 ms."""
 -    from ultron.cursor_render import flight
++def _mouse(kind: int, x: int, y: int, button: int = 0, clicks: int = 1) -> None:
++    global _PUT
++    _PUT = (round(x), round(y))
++    e = Q.CGEventCreateMouseEvent(None, kind, (x, y), button)
++    Q.CGEventSetIntegerValueField(e, Q.kCGMouseEventClickState, clicks)
++    Q.CGEventSetFlags(e, 0)
++    _post(e)
  
 -    pt = (ctypes.c_long * 2)()
 -    _user32.GetCursorPos(pt)
@@ -786,6 +819,7 @@ index 2ce8476..4cd1584 100644
 -    ms = 250 + min(200, math.dist(p0, (x, y)) / 5)
 -    CURSOR["state"] = "flying"
 -    steps = 30
++
 +def _glide(x: int, y: int, kind: int = Q.kCGEventMouseMoved) -> None:
 +    x0, y0 = cursor_pos()
 +    steps = max(1, min(24, int(math.hypot(x - x0, y - y0) / 25)))
@@ -806,6 +840,8 @@ index 2ce8476..4cd1584 100644
 -    """Move the real mouse to screen point (x, y) and click."""
 -    down, up = (0x0008, 0x0010) if right else (0x0002, 0x0004)
 +    """Move the real pointer there and click."""
++    if _nudged():
++        return
      if GLIDE:
 -        _glide(int(x), int(y))
 -        if HALT():  # Esc while the pointer was flying there
@@ -906,7 +942,8 @@ index 2ce8476..4cd1584 100644
 -
 +    """Type characters as themselves, so any keyboard layout works."""
      for ch in text:
-         if HALT():
+-        if HALT():
++        if HALT() or _nudged():
              return
 -        if GLIDE:  # Pilot's chip shows the text as it goes in
 -            CURSOR.update(state="typing", typed=CURSOR["typed"] + ch)
@@ -1105,18 +1142,18 @@ index 2ce8476..4cd1584 100644
 +        return None
 +    ok, s = AS.AXValueGetValue(value, AS.kAXValueCGSizeType, None)
 +    return (s.width, s.height) if ok else None
-+
-+
-+def _box(element: Any) -> _Rect | None:
-+    p, s = _point_of(_get(element, "AXPosition")), _size_of(_get(element, "AXSize"))
-+    if p is None or s is None:
-+        return None
-+    return _Rect(round(p[0]), round(p[1]), round(p[0] + s[0]), round(p[1] + s[1]))
  
  
 -# Enumerating windows through UI Automation took ~4 s per call here; the plain
 -# Win32 window list is milliseconds. Matches remembered per app name.
 -_HWNDS: dict[str, int] = {}
++def _box(element: Any) -> _Rect | None:
++    p, s = _point_of(_get(element, "AXPosition")), _size_of(_get(element, "AXSize"))
++    if p is None or s is None:
++        return None
++    return _Rect(round(p[0]), round(p[1]), round(p[0] + s[0]), round(p[1] + s[1]))
++
++
 +def _listed() -> list[dict[str, Any]]:
 +    """The normal windows on screen, front to back, as macOS itself lists them."""
 +    out = []
@@ -1345,7 +1382,7 @@ index 2ce8476..4cd1584 100644
  
  class _El(NamedTuple):
      name: str
-@@ -708,160 +794,247 @@ class _El(NamedTuple):
+@@ -708,160 +817,247 @@ class _El(NamedTuple):
      h: int = 0
  
  
@@ -1735,7 +1772,7 @@ index 2ce8476..4cd1584 100644
  
  
  def _elements(win: Any, limit: int = 120) -> list[_El]:
-@@ -953,27 +1126,38 @@ def _locate(win: Any, target: str) -> tuple[int, int] | None:
+@@ -953,27 +1149,38 @@ def _locate(win: Any, target: str) -> tuple[int, int] | None:
      return hit.x, hit.y
  
  
@@ -1790,7 +1827,7 @@ index 2ce8476..4cd1584 100644
  
  
  def _read(win: Any) -> tuple[list[list[list]] | None, int, int]:
-@@ -1046,7 +1230,7 @@ def _point(win: Any, app: str, args: dict[str, Any]) -> Any:
+@@ -1046,7 +1253,7 @@ def _point(win: Any, app: str, args: dict[str, Any]) -> Any:
  
  
  _CHANGED = "The window changed since I asked, so I did nothing. Ask me again."
@@ -1799,7 +1836,7 @@ index 2ce8476..4cd1584 100644
  
  
  def _reads(written: str) -> str:
-@@ -1105,30 +1289,29 @@ def _scroll(win: Any, args: dict[str, Any]) -> Any:
+@@ -1105,30 +1312,29 @@ def _scroll(win: Any, args: dict[str, Any]) -> Any:
          x, y = spot[:2]
      else:
          if not focus(win.NativeWindowHandle):
@@ -1843,18 +1880,23 @@ index 2ce8476..4cd1584 100644
      return shown[n - 1].name if isinstance(n, int) and 1 <= n <= len(shown) else ""
  
  
-@@ -1150,269 +1333,286 @@ def _find(win: Any, name: str) -> _El | None:
+@@ -1150,269 +1356,291 @@ def _find(win: Any, name: str) -> _El | None:
      return None
  
  
 -# -- tools -------------------------------------------------------------------------
 +# -- what has the keyboard ---------------------------------------------------------
- 
++
 +try:
 +    _carbon = ctypes.CDLL("/System/Library/Frameworks/Carbon.framework/Carbon")
 +    _carbon.IsSecureEventInputEnabled.restype = ctypes.c_bool
 +except (OSError, AttributeError):  # pragma: no cover
 +    _carbon = None
++
+ 
++def _secure_input() -> bool:
++    """macOS turns this on while a password field has the keyboard, in any app."""
++    return bool(_carbon and _carbon.IsSecureEventInputEnabled())
  
 -def _enter_sends(win: Any) -> str:
 -    """What pressing Enter here could send or submit: the reason, else "".
@@ -1865,13 +1907,6 @@ index 2ce8476..4cd1584 100644
 -    ponytail: name-based, so a send box named "Search…" or an app with no visible
 -    Send button slips through; a page's focused body can ask once needlessly."""
 -    import uiautomation as auto
-+def _secure_input() -> bool:
-+    """macOS turns this on while a password field has the keyboard, in any app."""
-+    return bool(_carbon and _carbon.IsSecureEventInputEnabled())
- 
--    f = auto.GetFocusedControl()
--    if f is None or f.ControlTypeName not in ("EditControl", "DocumentControl"):
-+
 +def _focused() -> _El | None:
 +    err, f = AS.AXUIElementCopyAttributeValue(
 +        AS.AXUIElementCreateSystemWide(), "AXFocusedUIElement", None
@@ -1890,7 +1925,9 @@ index 2ce8476..4cd1584 100644
 +        b.bottom - b.top,
 +    )
 +
-+
+ 
+-    f = auto.GetFocusedControl()
+-    if f is None or f.ControlTypeName not in ("EditControl", "DocumentControl"):
 +def _enter_sends(win: _Win) -> str:
 +    """What pressing Enter here could send, submit or agree to: the reason, else "".
 +
@@ -1931,13 +1968,13 @@ index 2ce8476..4cd1584 100644
 -def run(name: str, args: dict[str, Any], said: str) -> Any:
 -    import uiautomation as auto
 +# -- tools -------------------------------------------------------------------------
++
  
 -    with auto.UIAutomationInitializerInThread():
 -        app = str(args.get("app", "") or "")
 -        if name == "desktop_keys":
 -            combo = str(args.get("keys", "")).strip().lower().replace(" ", "")
 -            if _risky_combo(combo):
-+
 +def run(name: str, args: dict[str, Any], said: str) -> Any:
 +    if not allowed():
 +        return NEEDS_ACCESS
@@ -2339,8 +2376,13 @@ index 2ce8476..4cd1584 100644
 +
 +    @functools.wraps(fn)
 +    def call(*a: Any, **k: Any) -> Any:
++        global _PUT
 +        with objc.autorelease_pool():
-+            return fn(*a, **k)
++            _PUT = cursor_pos()
++            try:
++                return fn(*a, **k)
++            finally:
++                _nudged()  # moved during the last bit: Pilot's stop switch sees it
 +
 +    return call
 +
@@ -2730,7 +2772,7 @@ index b605b0a..82f9cbb 100644
          procs = _match_processes(args["name"])
          for p in procs:
 diff --git a/src/ultron/server/pilot_mode.py b/src/ultron/server/pilot_mode.py
-index 3cffbec..9eb64cb 100644
+index 3cffbec..53009ff 100644
 --- a/src/ultron/server/pilot_mode.py
 +++ b/src/ultron/server/pilot_mode.py
 @@ -18,6 +18,7 @@ import logging
@@ -2767,16 +2809,20 @@ index 3cffbec..9eb64cb 100644
          user32 = ctypes.windll.user32
          presses: list[float] = []
          was_down = False
-@@ -166,6 +179,20 @@ class _Stop:
+@@ -166,6 +179,24 @@ class _Stop:
              was_down, looked = held, now
              time.sleep(0.025)
  
 +    def _watch_mac(self) -> None:
++        from ultron.server import desktop_control
 +        from ultron.server.desktop_control import escape_down
 +
++        desktop_control.NUDGED = False
 +        presses: list[float] = []
 +        was_down = escape_down()
 +        while not self._done.is_set():
++            if desktop_control.NUDGED and not self.why:
++                self.why = "You moved the mouse, so I stopped."
 +            down, now = escape_down(), time.time()
 +            if down and not was_down and now > self.quiet_until:
 +                presses = [t for t in presses if now - t < 1.0] + [now]
@@ -2788,7 +2834,7 @@ index 3cffbec..9eb64cb 100644
      def mark(self) -> None:  # where our last action left the pointer
          self.cursor = _cursor_pos()
  
-@@ -181,6 +208,10 @@ class _Stop:
+@@ -181,6 +212,10 @@ class _Stop:
  
  
  def _cursor_pos() -> tuple[int, int]:
@@ -2799,7 +2845,7 @@ index 3cffbec..9eb64cb 100644
      pt = (ctypes.c_long * 2)()
      ctypes.windll.user32.GetCursorPos(pt)
      return pt[0], pt[1]
-@@ -193,7 +224,7 @@ def set_on(on: bool) -> str:
+@@ -193,7 +228,7 @@ def set_on(on: bool) -> str:
      STATE.update(on=on, at=time.time(), status="ready" if on else "")
      if on:
          return (

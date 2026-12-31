@@ -28,11 +28,17 @@ jobs:
       - name: Start the app
         if: always()
         run: |
+          # what a person does in System Settings, Privacy & Security
+          for s in kTCCServiceAccessibility kTCCServiceScreenCapture; do
+            sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access(service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES('$s','be.plaizier.ultron',0,2,3,1,0)"
+          done
+          sudo killall tccd || true
           open ~/Applications/Ultron.app
           for i in $(seq 90); do curl -fs -o /dev/null http://127.0.0.1:5173/ultron && break; sleep 2; done
           curl -fsS http://127.0.0.1:8000/health; echo
           curl -fsS -o /dev/null -w 'window %{http_code}\n' http://127.0.0.1:5173/ultron
           sleep 25; mkdir -p shots; screencapture -x shots/started.png
+          sips -Z 900 -s format jpeg -s formatOptions 45 shots/started.png --out /tmp/s.jpg >/dev/null; echo "SHOT $(base64 -i /tmp/s.jpg | tr -d "\n")"
       - name: Speak, listen and answer
         if: always()
         run: ~/Library/Ultron/src/.venv/bin/python -u ultron-mac/test/server_check.py

@@ -139,9 +139,18 @@ def slow(msgs):
 
 
 pilot_mode._stream = slow
-threading.Timer(2.0, lambda: d._mouse(d.Q.kCGEventMouseMoved, 700, 500)).start()
-said = list(pilot_mode.run("p", "type numbers"))
-check("moving the mouse stops Pilot", "moved the mouse" in " ".join(said), said)
+
+
+def nudge():  # as the user's own hand: not through Ultron's _mouse, which knows its own moves
+    d._post(d.Q.CGEventCreateMouseEvent(None, d.Q.kCGEventMouseMoved, (900, 650), 0))
+
+
+for after in (1.5, 2.0, 2.35, 2.7):  # in the middle of an action, and between two
+    pilot_mode._stream = slow
+    threading.Timer(after, nudge).start()
+    said = list(pilot_mode.run("p", "type numbers"))
+    check(f"moving the mouse stops Pilot ({after}s)", "moved the mouse" in " ".join(said), said)
+
 
 
 def esc_twice():

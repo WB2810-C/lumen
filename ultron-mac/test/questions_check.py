@@ -18,8 +18,8 @@ ANSWERS = [
     (r"Paste the link.*: $", "http://evil.example/?k=1"),
     (r"Paste the link.*: $", "http://192.168.77.77:8765/?k=abc123"),
     (r"Keep this link anyway.*: $", "y"),
-    (r"or S to skip setup: $", "s"),
-]
+    (r"or S to skip setup: $", "10"),
+] + [(r"(: |\]:? ?|\?.*: ?)$", "")] * 12  # Enter for all that follows
 
 
 def drive(args, answers, limit=600):
@@ -47,6 +47,7 @@ def drive(args, answers, limit=600):
 
 code, seen, left = drive([os.path.join(HERE, "..", "install.sh"), "settings"], ANSWERS)
 keys = open(KEYS, encoding="utf-8").read()
+left = [a for a in left if a[1]]
 ok = code == 0 and not left and "That isn't a phone remote link" in seen
 want = ["ULTRON_STT_LANGUAGE=nl", "ULTRON_REPLY_LANGUAGE=Dutch", "ULTRON_HOME_CITY=Leuven", "ULTRON_TV_LINK=http://192.168.77.77:8765/?k=abc123", "ULTRON_CREATOR=Test O'Neil"]
 missing = [w for w in want if w not in keys.splitlines()]

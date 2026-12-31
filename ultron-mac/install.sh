@@ -111,8 +111,7 @@ get_tools() {
     fi
     good "Node.js (shows the window)"
     if [ "$(cat "$ROOT/ollama/.version" 2>/dev/null)" != "$OLLAMA" ]; then
-        fetch "https://github.com/ollama/ollama/releases/download/v$OLLAMA/ollama-darwin.tgz" "$ROOT/dl/ollama.tgz" ""
-        shasum -a 256 "$ROOT/dl/ollama.tgz"
+        fetch "https://github.com/ollama/ollama/releases/download/v$OLLAMA/ollama-darwin.tgz" "$ROOT/dl/ollama.tgz" 9398294c675959cbe0e01aa87682dc01efd36a38d307eaa7ce1ba4bae040ab3c
         rm -rf "$ROOT/ollama"; mkdir -p "$ROOT/ollama"
         tar -xzf "$ROOT/dl/ollama.tgz" -C "$ROOT/ollama"
         [ -x "$ROOT/ollama/ollama" ] || stop "The offline AI program didn't unpack. $again"
@@ -187,7 +186,7 @@ choose_language() {
 }
 
 link_tv() {
-    local now; now="$(setting ULTRON_TV_LINK)"
+    local now link; now="$(setting ULTRON_TV_LINK)"
     printf '\n'
     note "Your TV (PlaizierOS): with its link, Ultron can do on the TV what SPECTRE does."
     note "On the TV, open the phone remote's QR code and scan it. On the phone, copy the address"
@@ -197,9 +196,10 @@ link_tv() {
         else ask "Paste the link (Enter: later)" ""; fi
         [ -n "$REPLY" ] || return 0
         if [ "$REPLY" = none ]; then put ULTRON_TV_LINK ""; good "The TV is unlinked"; return 0; fi
-        case "$(ULTRON_TV_LINK="$REPLY" "$PY" -c 'from ultron.server import tv_spectre as t; print("no" if not t.linked() else "ok" if t.reachable() else "silent")')" in
-            ok) put ULTRON_TV_LINK "$REPLY"; good "Ultron can reach your TV"; return 0;;
-            silent) if yes_to "The TV doesn't answer now. Keep this link anyway?" y; then put ULTRON_TV_LINK "$REPLY"; return 0; fi;;
+        link="$REPLY"   # the next question changes REPLY
+        case "$(ULTRON_TV_LINK="$link" "$PY" -c 'from ultron.server import tv_spectre as t; print("no" if not t.linked() else "ok" if t.reachable() else "silent")')" in
+            ok) put ULTRON_TV_LINK "$link"; good "Ultron can reach your TV"; return 0;;
+            silent) if yes_to "The TV doesn't answer now. Keep this link anyway?" y; then put ULTRON_TV_LINK "$link"; return 0; fi;;
             *) note "That isn't a phone remote link. It looks like http://192.168.1.20:8765/?k=...";;
         esac
     done
