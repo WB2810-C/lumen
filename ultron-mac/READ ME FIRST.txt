@@ -1,0 +1,76 @@
+ULTRON ON YOUR MAC
+==================
+
+You need: macOS 14 (Sonoma) or newer, 12 GB of free space, 8 GB of memory or more.
+No password, no Homebrew and no Xcode are needed.
+
+
+INSTALL
+-------
+1. Open Terminal (Cmd+Space, type Terminal, press Enter).
+2. Type   bash   and one space. Don't press Enter yet.
+3. Drag the file "install.sh" from this folder into the Terminal window.
+4. Press Enter. It asks your name, city, language and AI key. Enter skips a question.
+
+It downloads about 5 GB, so the time depends on your internet. If it stops halfway, do the
+same again: it carries on where it stopped.
+
+After that, start Ultron like any app: Cmd+Space, type Ultron, press Enter.
+Quit it from the Dock (right-click, Quit). Then everything it started stops too.
+
+
+THE FIRST TIME, macOS ASKS A FEW THINGS
+---------------------------------------
+- Your browser asks for the microphone: allow it, so Ultron can hear you.
+- For Pilot (Ultron uses your mouse and keyboard), open System Settings, Privacy & Security, and
+  switch on Ultron under "Accessibility" and under "Screen & System Audio Recording".
+  Then quit Ultron and start it again.
+Without Pilot you can leave both off.
+
+
+THE TV: WHAT SPECTRE CAN DO, ULTRON CAN ASK FOR
+-----------------------------------------------
+On the TV (PlaizierOS), open the phone remote and scan the QR code. Copy the address of the page
+that opens on your phone (http://192.168...) and send it to your Mac. Paste it when the installer
+asks. That address holds the key to your TV: don't share it.
+
+    "Open Netflix on the TV"           "Pause the TV"
+    "Ask Spectre how far I ran"        "Zet het volume op 20 op de tv"
+
+The TV must be on, and on the same Wi-Fi as your Mac.
+
+
+THINGS TO TRY
+-------------
+    "What is the weather?"             "Remind me at six to call mum"
+    "What did I copy?"                 "Volume 40"
+    "Pilot mode", then "Open Calculator and add 12 and 30"
+
+Stop Pilot at any time: press Esc twice, or move the mouse.
+Before it sends, deletes, buys, installs or quits something, Ultron asks you. It never types in a
+password field.
+
+
+CHANGE THE AI, KEYS, LANGUAGE OR TV LINK
+----------------------------------------
+In Terminal:   bash ~/Library/Ultron/setup/install.sh settings
+
+REMOVE ULTRON
+-------------
+In Terminal:   bash ~/Library/Ultron/setup/install.sh remove
+
+
+GOOD TO KNOW
+------------
+- What you say becomes text on your Mac itself. The setting "Instant" is quicker, but sends your
+  voice to Google, Microsoft or Apple. It is off.
+- With an online AI (NVIDIA and others), what you ask goes to that company, and so does what
+  Ultron reads for it, like a window during Pilot. Without a key it uses the small AI on your
+  Mac: private, but slower and less clever, and Pilot needs an online AI to work well.
+- Ultron's own voice is made by Microsoft: the text it says goes there.
+- There is no floating orb on a Mac (Ultron's maker has it for Windows and Linux only). You use
+  Ultron in its window in your browser.
+- Your keys are in ~/.openjarvis/cloud-keys.env, readable only by you.
+
+Ultron is made by codeWithNitish01 (github.com/codeWithNitish01/OpenUltron, Apache 2.0 licence).
+The Mac parts of Pilot, the TV link and Dutch in the window were added here.
