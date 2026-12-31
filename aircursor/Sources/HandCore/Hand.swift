@@ -95,9 +95,10 @@ public struct HandSelector {
     public init(preferred: Side = .unknown) { self.preferred = preferred }
 
     public mutating func select(_ hands: [Hand], at time: Double) -> Hand? {
-        let usable = hands.filter {
-            $0.size != nil && (preferred == .unknown || $0.side == .unknown || $0.side == preferred)
-        }
+        let clear = hands.filter { $0.size != nil }
+        // Left/right is often guessed wrong, so it only decides between hands, never rejects the only one.
+        let matching = clear.filter { $0.side == preferred }
+        let usable = matching.isEmpty ? clear : matching
         let chosen: Hand?
         if let last, time - last.time < 1 {
             chosen = usable.min {

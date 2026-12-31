@@ -45,7 +45,7 @@ tccutil reset Accessibility com.wolfram.aircursor
 
 - Many webcams only do 30 pictures per second, and fewer in poor light.
 - Some macOS security windows ignore simulated clicks.
-- Left/right hand choice depends on Apple's guess. If it picks the wrong one, use "Either".
+- Apple's left/right guess is unreliable. The hand setting only helps when two hands are in view.
 
 ## Test it yourself
 

@@ -290,7 +290,7 @@ final class SupportTests: XCTestCase {
         XCTAssertEqual(s.select([b, a], at: 0.1)?.side, .left)
         s = HandSelector(preferred: .right)
         XCTAssertEqual(s.select([a, b], at: 0)?.side, .right)
-        XCTAssertNil(s.select([a], at: 0.1))
+        XCTAssertEqual(s.select([a], at: 0.1)?.side, .left, "a wrong label must not lose the only hand")
     }
 
     func testCalibration() {
